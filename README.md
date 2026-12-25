@@ -33,6 +33,7 @@ Yapay zeka sistemlerine verilecek kurumsal bağlamın merkezi ve yönetilen kayn
 | [`templates/`](templates/) | Yeni kayıt şablonu |
 | [`mcp/`](mcp/mapping.md) | Kayıtların MCP'ye nasıl eşleneceği |
 | [`scripts/`](scripts/) | Doğrulama betiği ve testleri |
+| [`presentation/`](presentation/index.html) | Projeyi anlatan HTML sunum; indirip tarayıcıda açın |
 
 ## Doğrulama
 

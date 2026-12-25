@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-context-gov: Merkezi meta konteks yönetimi</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #191919; --muted: #5c5c5c; --line: #dcdfe4; --axis: #b4b9c1;
+  --surface: #ffffff; --wash: #eef5fd; --stage: #dfe5ec;
+  --accent: #257de0; --deep: #0e3d7e;
+  --level-1: #1757ac; --level-2: #338ced; --level-3: #84b9f3;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--stage); color: var(--ink); font: 20px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+code { font: 0.9em ui-monospace, Menlo, Consolas, monospace; }
+h1, h2 { text-wrap: balance; letter-spacing: -0.02em; line-height: 1.12; }
+h1 { font-size: 64px; }
+h2 { font-size: 40px; max-width: 1000px; }
+h3 { font-size: 21px; line-height: 1.25; }
+ul, ol { padding: 0; list-style: none; }
+.slide { background: var(--surface); padding: 56px 72px 76px; display: flex; flex-direction: column; position: relative; }
+.lead { color: var(--muted); font-size: 21px; max-width: 900px; margin-top: 12px; }
+.body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-top: 20px; }
+.note { color: var(--muted); font-size: 17px; margin-top: 24px; max-width: 1050px; }
+.small { color: var(--muted); font-size: 17px; line-height: 1.4; }
+.page { position: absolute; left: 72px; bottom: 28px; font-size: 15px; color: var(--muted); }
+
+/* Sunum modu: 1280x720 sahne pencereye ölçeklenir */
+.present { overflow: hidden; height: 100vh; position: relative; }
+.present #deck { width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+.present .slide { width: 1280px; height: 720px; display: none; }
+.present .slide.on { display: flex; }
+nav { display: none; }
+.present nav { display: flex; gap: 8px; position: absolute; right: 72px; bottom: 18px; }
+nav button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 20px; cursor: pointer; }
+nav button:hover { background: var(--wash); }
+nav button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Kapak */
+.cover { background: var(--deep); color: #fff; }
+.cover .lead, .cover .page { color: #cce3fd; }
+.cover .body { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; }
+.nest { border-radius: 14px; padding: 20px 22px; color: #fff; }
+.nest .nest { margin-top: 18px; }
+.nest b { display: block; font-size: 22px; }
+.nest span { font-size: 17px; }
+.n1 { background: #1757ac; } .n2 { background: #cce3fd; color: var(--ink); } .n3 { background: #fff; color: var(--ink); }
+
+/* Akış diyagramları */
+.flow { display: flex; align-items: stretch; }
+.node { flex: 1; border: 2px solid var(--axis); border-radius: 12px; padding: 20px 18px; background: var(--surface); }
+.node p { margin-top: 8px; }
+.node.main { background: var(--level-1); border-color: var(--level-1); color: #fff; }
+.node.main .small { color: #e3effc; }
+.node.future { border-style: dashed; }
+.arrow { flex: 0 0 40px; align-self: center; text-align: center; font-size: 26px; color: var(--muted); }
+.key { display: flex; gap: 28px; margin-top: 26px; font-size: 17px; color: var(--muted); }
+.key i { display: inline-block; width: 26px; height: 16px; border: 2px solid var(--axis); border-radius: 4px; margin-right: 8px; vertical-align: -2px; }
+.key i.d { border-style: dashed; }
+.gate { margin-top: 16px; padding-top: 12px; border-top: 1px solid currentColor; font-size: 17px; font-weight: 600; }
+
+/* Çubuk grafikler */
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 430px 1fr; gap: 20px; align-items: center; padding: 7px 0; border-radius: 6px; }
+.bar b { display: block; line-height: 1.25; }
+.track { border-left: 1px solid var(--axis); display: flex; align-items: center; gap: 10px; height: 44px; padding-right: 64px; }
+.fill { flex: none; height: 22px; width: calc(var(--v) * 100%); background: var(--c, var(--accent)); border-radius: 0 4px 4px 0; }
+.track span { font-weight: 600; }
+.bar:hover .fill, .bar:focus .fill { filter: brightness(.86); }
+#tip { position: fixed; z-index: 9; display: none; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.4; padding: 8px 12px; border-radius: 8px; max-width: 320px; pointer-events: none; }
+
+/* Tablolar */
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+thead th { font-size: 17px; color: var(--muted); font-weight: 600; border-color: var(--axis); }
+.matrix { table-layout: fixed; }
+.matrix td, .matrix thead th:not(:first-child) { text-align: center; padding: 14px 8px; }
+.matrix td { height: 78px; border-left: 1px solid var(--line); }
+.matrix .served { background: var(--wash); }
+.dot { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.two li { padding: 13px 0; border-bottom: 1px solid var(--line); }
+.two h3 { padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.steps li { display: grid; grid-template-columns: 150px 1fr; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.steps .state { font-weight: 600; font-size: 17px; padding-top: 3px; }
+.steps .done { color: #006c10; }
+
+@media (max-width: 819px) {
+  body { font-size: 17px; }
+  .slide { padding: 36px 20px 56px; margin-bottom: 10px; }
+  .page { left: 20px; bottom: 18px; }
+  h1 { font-size: 38px; } h2 { font-size: 27px; } .lead { font-size: 18px; }
+  .cover .body, .two { grid-template-columns: 1fr; gap: 28px; }
+  .flow { flex-direction: column; } .arrow { flex-basis: auto; transform: rotate(90deg); padding: 4px; }
+  .bar { grid-template-columns: 1fr; gap: 4px; }
+  .steps li { grid-template-columns: 1fr; gap: 2px; }
+  .key { flex-wrap: wrap; gap: 10px 24px; }
+  .scroll { overflow-x: auto; } .scroll table { min-width: 560px; }
+}
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .present { overflow: visible; height: auto; }
+  .present #deck { position: static; transform: none !important; height: auto; }
+  .present .slide { display: flex; break-after: page; }
+  .present nav, #tip { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main id="deck">
+
+<section class="slide cover">
+  <div class="body">
+    <div>
+      <h1>Yapay zeka için tek resmi bağlam kaynağı</h1>
+      <p class="lead">ai-context-gov: ileride kurulacak MCP sunucusunu besleyecek merkezi meta konteks yönetimi</p>
+    </div>
+    <div class="nest n1"><b>Kurum</b><span>Herkes için geçerli ilkeler</span>
+      <div class="nest n2"><b>Birim</b><span>Birime veya konuya özel bağlam</span>
+        <div class="nest n3"><b>Proje</b><span>Tek bir projeye özel bağlam</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Bilgi tek merkezde toplanır, yapay zekaya oradan dağılır</h2>
+  <p class="lead">Her uygulamaya ayrı ayrı bağlam yazmak yerine herkes aynı onaylı kaynağı kullanır.</p>
+  <div class="body">
+    <div class="flow">
+      <div class="node"><h3>Katkı sağlayan</h3><p class="small">Yeni kayıt veya değişiklik önerir</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node"><h3>Kontrol ve onay</h3><p class="small">Betik biçimi, yetkili kişi içeriği denetler</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node main"><h3>ai-context-gov</h3><p class="small">Merkezi dizin ve onaylı kayıtlar</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node future"><h3>MCP sunucusu</h3><p class="small">Kayıtları salt okunur sunar</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node future"><h3>Yapay zeka uygulamaları</h3><p class="small">Aynı bağlamla çalışır</p></div>
+    </div>
+    <div class="key"><span><i></i>Bugün hazır</span><span><i class="d"></i>Sonraki aşama</span></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Kurum kuralı her zaman önce gelir</h2>
+  <p class="lead">Alt seviye ayrıntı ekleyebilir, üst seviyedeki kuralı geçersiz kılamaz.</p>
+  <div class="body">
+    <h3 style="margin-bottom:10px">MCP'ye bildirilecek öncelik değeri (0 ile 1 arası)</h3>
+    <div class="bars">
+      <div class="bar" tabindex="0" data-tip="contexts/organization/"><div><b>Kurum</b><span class="small">Herkes için geçerli ilke ve kurallar</span></div><div class="track"><div class="fill" style="--v:1;--c:var(--level-1)"></div><span>1,0</span></div></div>
+      <div class="bar" tabindex="0" data-tip="contexts/domains/&lt;birim&gt;/"><div><b>Birim</b><span class="small">Bir birime veya konuya özel bağlam</span></div><div class="track"><div class="fill" style="--v:.8;--c:var(--level-2)"></div><span>0,8</span></div></div>
+      <div class="bar" tabindex="0" data-tip="contexts/projects/&lt;proje&gt;/"><div><b>Proje</b><span class="small">Tek bir projeye özel bağlam</span></div><div class="track"><div class="fill" style="--v:.6;--c:var(--level-3)"></div><span>0,6</span></div></div>
+    </div>
+    <p class="note">Bu değer istemci için yalnızca bir ipucudur. Asıl bağ, her kaydın dayandığı üst kaydı gösteren <code>extends</code> alanıyla kurulur.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Yapay zekaya yalnızca onaylı kayıt ulaşır</h2>
+  <p class="lead">Her kayıt dört durumdan birindedir ve MCP kapısı tek bir durumda açılır.</p>
+  <div class="body">
+    <div class="flow">
+      <div class="node"><h3>Taslak</h3><p class="small"><code>draft</code><br>Kayıt hazırlanıyor</p><p class="gate">✕ MCP'de sunulmaz</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node"><h3>İncelemede</h3><p class="small"><code>in_review</code><br>Onay bekliyor</p><p class="gate">✕ MCP'de sunulmaz</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node main"><h3>Onaylı</h3><p class="small"><code>approved</code><br>Geçerli ve resmi</p><p class="gate">✓ MCP'de sunulur</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="node"><h3>Kullanımdan kalktı</h3><p class="small"><code>deprecated</code><br>Yerine geçen gösterilir</p><p class="gate">✕ MCP'de sunulmaz</p></div>
+    </div>
+    <p class="note">Onay için gözden geçirme tarihi dolu olmalı ve dayanılan bütün üst kayıtlar da onaylı olmalıdır. Onaylı kayıtlar en geç 180 günde bir yeniden gözden geçirilir.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>16 otomatik kural, hatalı kaydı yakalar</h2>
+  <p class="lead">Kurallar her push ve pull request'te çalışır. Konuya göre kural sayısı:</p>
+  <div class="body">
+    <div class="bars">
+      <div class="bar" tabindex="0" data-tip="Tekrarlanan kayıt, yol ve kimlik uyumu, eksik dosya, dizinle kimlik uyumu, dizine eklenmemiş dosya"><div><b>Dizin bütünlüğü</b><span class="small">Her dosya dizinde, her kimlik doğru</span></div><div class="track"><div class="fill" style="--v:1"></div><span>5</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Olmayan üst kayıt, alt seviyeye dayanma, döngü, geçersiz yerine geçen kayıt"><div><b>Bağlantılar ve öncelik</b><span class="small">Üst kayıt var, sıra doğru, döngü yok</span></div><div class="track"><div class="fill" style="--v:.8"></div><span>4</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Üst bilgi ve içerik, şemaya uygunluk, seviye ile klasör uyumu"><div><b>Kayıt biçimi</b><span class="small">Sahip, sürüm ve zorunlu alanlar tam</span></div><div class="track"><div class="fill" style="--v:.6"></div><span>3</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Onaysız üst kayda dayanma, geçersiz tarih, gelecekteki tarih"><div><b>Onay ve tarih</b><span class="small">Onaysız kayda dayanan onay yok</span></div><div class="track"><div class="fill" style="--v:.6"></div><span>3</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Deponun izin verdiği sınıfı aşan kayıt"><div><b>Gizlilik</b><span class="small">Yalnızca <code>public</code> sınıfına izin var</span></div><div class="track"><div class="fill" style="--v:.2"></div><span>1</span></div></div>
+    </div>
+    <p class="note" style="margin-top:14px">Gözden geçirme süresi geçen kayıtlar için ayrıca bir uyarı verilir; uyarı kontrolü başarısız saymaz.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Otomatik kontrol, insan onayının yerini tutmaz</h2>
+  <p class="lead">Betik kuralların biçimini denetler. Anlamı ve gizliliği değerlendirmek onaylayan kişinin işidir.</p>
+  <div class="body">
+    <div class="two">
+      <div><h3>Betik yakalar</h3><ul>
+        <li>Sahibi veya sürümü eksik kayıt</li>
+        <li>Dizine eklenmemiş dosya</li>
+        <li><code>public</code> dışında sınıflandırılmış kayıt</li>
+        <li>Onaysız kayda dayanan onaylı kayıt</li>
+      </ul></div>
+      <div><h3>İnsan değerlendirir</h3><ul>
+        <li>Bilgi doğru ve güncel mi?</li>
+        <li>İki kural anlamca çelişiyor mu?</li>
+        <li>Metinde gizli bilgi veya kişisel veri var mı?</li>
+        <li>Kayıt doğru seviyeye mi yazılmış?</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Her kayıt, MCP'de bir kaynağa dönüşecek</h2>
+  <p class="lead">Eşleme, MCP'nin 2026-07-28 belirtimine göre tasarlandı. Sunucu henüz yazılmadı.</p>
+  <div class="body scroll">
+    <table>
+      <thead><tr><th scope="col">Kayıttaki bilgi</th><th scope="col">MCP alanı</th><th scope="col">Ne işe yarar</th></tr></thead>
+      <tbody>
+        <tr><td>Kimlik</td><td><code>uri</code>, <code>name</code></td><td>Kaydı kalıcı bir adresle bulur</td></tr>
+        <tr><td>Başlık ve açıklama</td><td><code>title</code>, <code>description</code></td><td>Doğru kaydın seçilmesini sağlar</td></tr>
+        <tr><td>Hedef kitle</td><td><code>annotations.audience</code></td><td>Kullanıcı için mi, yapay zeka için mi</td></tr>
+        <tr><td>Seviye</td><td><code>annotations.priority</code></td><td>Kurum kaydını öne çıkarır</td></tr>
+        <tr><td>Son değişiklik zamanı</td><td><code>annotations.lastModified</code></td><td>Bilginin ne kadar yeni olduğunu gösterir</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Onaysız bir kayıt istenirse sunucu, kayıt hiç yokmuş gibi yanıt verecek.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Yapı hazır, onaylı içerik henüz yok</h2>
+  <p class="lead">Depodaki üç kayıt da kurgusal örnek ve taslak durumunda. Her nokta bir kaydı gösterir.</p>
+  <div class="body scroll">
+    <table class="matrix">
+      <thead><tr><th scope="col">Seviye</th><th scope="col">Taslak</th><th scope="col">İncelemede</th><th scope="col" class="served">Onaylı (MCP'ye açık)</th><th scope="col">Kullanımdan kalktı</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Kurum</th><td><span class="dot" role="img" tabindex="0" aria-label="1 kayıt: Kurumsal yapay zeka ilkeleri" data-tip="Kurumsal yapay zeka ilkeleri, sürüm 0.1.0"></span></td><td>0</td><td class="served">0</td><td>0</td></tr>
+        <tr><th scope="row">Birim</th><td><span class="dot" role="img" tabindex="0" aria-label="1 kayıt: Örnek birim çalışma bağlamı" data-tip="Örnek birim çalışma bağlamı, sürüm 0.1.0"></span></td><td>0</td><td class="served">0</td><td>0</td></tr>
+        <tr><th scope="row">Proje</th><td><span class="dot" role="img" tabindex="0" aria-label="1 kayıt: Örnek proje bağlamı" data-tip="Örnek proje bağlamı, sürüm 0.1.0"></span></td><td>0</td><td class="served">0</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Durum tarihi: 25 Aralık 2026. Bugün bir MCP sunucusu kurulsa sunacak kayıt bulamazdı.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Deponun en büyük bölümü kalite kontrolüne ayrıldı</h2>
+  <p class="lead">Bölümlere göre satır sayısı. Doğrulama betiği ve testleri toplam 722 satırın %36'sı.</p>
+  <div class="body">
+    <div class="bars">
+      <div class="bar" tabindex="0" data-tip="Toplamın %36'sı"><div><b>Doğrulama ve testler</b><span class="small"><code>scripts/</code></span></div><div class="track"><div class="fill" style="--v:1"></div><span>260</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Toplamın %24'ü"><div><b>Yönetişim ve politikalar</b><span class="small">README, GOVERNANCE, CONTRIBUTING, <code>policies/</code></span></div><div class="track"><div class="fill" style="--v:.673"></div><span>175</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Toplamın %14'ü"><div><b>Dizin, şema ve şablon</b><span class="small"><code>registry.yaml</code>, <code>schemas/</code>, <code>templates/</code></span></div><div class="track"><div class="fill" style="--v:.381"></div><span>99</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Toplamın %12'si"><div><b>Örnek kayıtlar</b><span class="small"><code>contexts/</code></span></div><div class="track"><div class="fill" style="--v:.342"></div><span>89</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Toplamın %8'i"><div><b>MCP tasarımı</b><span class="small"><code>mcp/</code></span></div><div class="track"><div class="fill" style="--v:.235"></div><span>61</span></div></div>
+      <div class="bar" tabindex="0" data-tip="Toplamın %5'i"><div><b>GitHub ayarları</b><span class="small"><code>.github/</code>, <code>.gitignore</code></span></div><div class="track"><div class="fill" style="--v:.146"></div><span>38</span></div></div>
+    </div>
+    <p class="small" style="margin-top:6px">Bu sunum sayıma dahil değildir.</p>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Sıradaki iş, gerçek birimleri ve sorumluları belirlemek</h2>
+  <div class="body">
+    <ol class="steps">
+      <li><span class="state done">✓ Tamamlandı</span><div><h3>Merkezi yapı ve otomatik doğrulama</h3><p class="small">Dizin, politikalar, şemalar ve MCP tasarımı GitHub'da</p></div></li>
+      <li><span class="state">Sırada</span><div><h3>Birimler ve kayıt sahipleri</h3><p class="small">Hangi birimler olacak, her birinden kim sorumlu?</p></div></li>
+      <li><span class="state">Sonra</span><div><h3>İlk kayıtların yazılması ve onaylanması</h3><p class="small">Önce kurum ilkeleri, ardından birim ve proje kayıtları</p></div></li>
+      <li><span class="state">Sonra</span><div><h3>Salt okunur MCP sunucusu</h3><p class="small">Onaylı kayıtları yapay zeka uygulamalarına açar</p></div></li>
+    </ol>
+    <p class="note"><strong>Karar gerekiyor:</strong> Depo herkese açık. Kurum içi bilgi eklenecekse önce deponun özel yapılması gerekir.</p>
+  </div>
+</section>
+
+<nav aria-label="Slayt gezinme"><button id="prev" aria-label="Önceki slayt">←</button><button id="next" aria-label="Sonraki slayt">→</button></nav>
+</main>
+<div id="tip" role="status"></div>
+
+<script>
+const deck = document.getElementById('deck'), slides = [...document.querySelectorAll('.slide')];
+const prev = document.getElementById('prev'), next = document.getElementById('next'), tip = document.getElementById('tip');
+slides.forEach((s, i) => {
+  const p = document.createElement('p');
+  p.className = 'page';
+  p.textContent = `ai-context-gov · ${i + 1} / ${slides.length}`;
+  s.append(p);
+});
+const fromHash = () => Math.min(slides.length, Math.max(1, parseInt(location.hash.slice(1), 10) || 1)) - 1;
+let at = fromHash();
+function show(i) {
+  at = Math.min(slides.length - 1, Math.max(0, i));
+  slides.forEach((s, n) => s.classList.toggle('on', n === at));
+  prev.disabled = at === 0; next.disabled = at === slides.length - 1;
+  tip.style.display = 'none';
+  history.replaceState(null, '', '#' + (at + 1));
+}
+function fit() {
+  const present = !matchMedia('(max-width: 819px)').matches;
+  document.body.classList.toggle('present', present);
+  const k = Math.min(document.documentElement.clientWidth / 1280, document.documentElement.clientHeight / 720);
+  deck.style.transform = present ? `scale(${k}) translate(-50%, -50%)` : '';
+}
+prev.onclick = () => show(at - 1);
+next.onclick = () => show(at + 1);
+addEventListener('resize', fit);
+addEventListener('hashchange', () => show(fromHash()));
+addEventListener('keydown', e => {
+  if (!document.body.classList.contains('present') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ' && e.target.tagName === 'BUTTON') return;
+  const go = { ArrowRight: at + 1, PageDown: at + 1, ' ': at + 1, ArrowLeft: at - 1, PageUp: at - 1, Home: 0, End: slides.length - 1 }[e.key];
+  if (go !== undefined) { e.preventDefault(); show(go); }
+});
+function place(x, y) {
+  tip.style.display = 'block';
+  tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
+  tip.style.top = Math.max(8, Math.min(y + 16, innerHeight - tip.offsetHeight - 8)) + 'px';
+}
+document.querySelectorAll('[data-tip]').forEach(el => {
+  const hide = () => { tip.style.display = 'none'; };
+  el.addEventListener('pointermove', e => { tip.textContent = el.dataset.tip; place(e.clientX, e.clientY); });
+  el.addEventListener('pointerleave', hide);
+  el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); tip.textContent = el.dataset.tip; place(r.left + r.width / 2, r.bottom - 12); });
+  el.addEventListener('blur', hide);
+});
+fit(); show(at);
+</script>
+</body>
+</html>
