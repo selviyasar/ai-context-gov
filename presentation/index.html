@@ -88,6 +88,36 @@ thead th { font-size: 17px; color: var(--muted); font-weight: 600; border-color:
 .steps .state { font-weight: 600; font-size: 17px; padding-top: 3px; }
 .steps .done { color: #006c10; }
 
+/* Etkileşimli adımlar */
+.turn { color: var(--level-1); font-weight: 600; font-size: 18px; margin-bottom: 8px; }
+.btn { font: inherit; font-size: 18px; font-weight: 600; padding: 10px 18px; border: 2px solid var(--level-1); border-radius: 8px; background: var(--surface); color: var(--level-1); cursor: pointer; text-align: center; }
+.btn:hover { background: var(--wash); }
+.btn.solid { background: var(--level-1); color: #fff; }
+.btn.solid:hover { background: var(--deep); }
+.btn:disabled { border-color: var(--line); background: #f1f3f5; color: #6b6b6b; cursor: not-allowed; }
+.quiz li { display: grid; grid-template-columns: 1fr auto; gap: 6px 32px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.quiz .opts { display: flex; gap: 8px; }
+.quiz .btn[aria-pressed="true"] { background: var(--level-1); color: #fff; }
+.quiz .fb { grid-column: 1 / -1; min-height: 25px; font-size: 17px; color: var(--muted); }
+.lab { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: stretch; }
+.lab label { display: flex; gap: 14px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.lab input { width: 24px; height: 24px; accent-color: var(--level-1); flex: none; }
+.term { background: var(--deep); color: #fff; border-radius: 12px; padding: 22px 24px; font: 17px/1.6 ui-monospace, Menlo, Consolas, monospace; min-height: 310px; white-space: pre-wrap; }
+.photo { display: grid; grid-template-columns: 400px 1fr; gap: 56px; align-items: center; }
+.photo canvas { width: 100%; height: auto; display: block; border-radius: 12px; }
+.panel { display: grid; gap: 18px; max-width: 560px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.panel input[type="text"] { font: inherit; width: 100%; padding: 10px 14px; border: 2px solid var(--axis); border-radius: 8px; margin-top: 6px; }
+.panel fieldset { border: 0; padding: 0; }
+.panel legend { padding: 0 0 6px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.chip span { display: block; padding: 8px 16px; border: 2px solid var(--axis); border-radius: 8px; font-size: 18px; }
+.chip input:checked + span { border-color: var(--level-1); background: var(--wash); font-weight: 600; }
+.chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+#cam { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+#camMsg { min-height: 50px; }
+
 @media (max-width: 819px) {
   body { font-size: 17px; }
   .slide { padding: 36px 20px 56px; margin-bottom: 10px; }
@@ -97,6 +127,9 @@ thead th { font-size: 17px; color: var(--muted); font-weight: 600; border-color:
   .flow { flex-direction: column; } .arrow { flex-basis: auto; transform: rotate(90deg); padding: 4px; }
   .bar { grid-template-columns: 1fr; gap: 4px; }
   .steps li { grid-template-columns: 1fr; gap: 2px; }
+  .lab, .photo, .quiz li { grid-template-columns: 1fr; }
+  .lab, .photo { gap: 24px; } .quiz .opts { flex-wrap: wrap; }
+  .photo canvas { max-width: 400px; margin: 0 auto; }
   .key { flex-wrap: wrap; gap: 10px 24px; }
   .scroll { overflow-x: auto; } .scroll table { min-width: 560px; }
 }
@@ -160,6 +193,15 @@ thead th { font-size: 17px; color: var(--muted); font-weight: 600; border-color:
   </div>
 </section>
 
+<section class="slide" id="step1">
+  <p class="turn">Sıra sende · Adım 1 / 3</p>
+  <h2>Bu bilgi hangi seviyeye yazılmalı?</h2>
+  <div class="body">
+    <ul class="quiz" id="quiz"></ul>
+    <p class="note" id="quizDone" role="status">Her bilgi için bir seviye seç. Yanlış seçersen yeniden deneyebilirsin.</p>
+  </div>
+</section>
+
 <section class="slide">
   <h2>Yapay zekaya yalnızca onaylı kayıt ulaşır</h2>
   <p class="lead">Her kayıt dört durumdan birindedir ve MCP kapısı tek bir durumda açılır.</p>
@@ -209,6 +251,24 @@ thead th { font-size: 17px; color: var(--muted); font-weight: 600; border-color:
         <li>Metinde gizli bilgi veya kişisel veri var mı?</li>
         <li>Kayıt doğru seviyeye mi yazılmış?</li>
       </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" id="step2">
+  <p class="turn">Sıra sende · Adım 2 / 3</p>
+  <h2>Kaydı düzelt ve MCP kapısını aç</h2>
+  <p class="lead">Kutuları işaretle, doğrulama sonucunun nasıl değiştiğini izle.</p>
+  <div class="body">
+    <div class="lab">
+      <div id="checks">
+        <label><input type="checkbox" value="owner"> Kaydın sahibi belli</label>
+        <label><input type="checkbox" value="public"> Sınıfı <code>public</code></label>
+        <label><input type="checkbox" value="reviewed"> Gözden geçirme tarihi girilmiş</label>
+        <label><input type="checkbox" value="parent"> Dayandığı üst kayıt onaylı</label>
+        <label><input type="checkbox" value="approved" checked> Durumu <code>approved</code></label>
+      </div>
+      <div class="term" id="term" role="status"></div>
     </div>
   </div>
 </section>
@@ -276,6 +336,33 @@ thead th { font-size: 17px; color: var(--muted); font-weight: 600; border-color:
   </div>
 </section>
 
+<section class="slide" id="step3">
+  <p class="turn">Sıra sende · Adım 3 / 3</p>
+  <div class="body" style="padding-top:0">
+    <div class="photo">
+      <canvas id="frame" width="1080" height="1350" role="img" aria-label="Kod editörü çerçeveli fotoğraf önizlemesi"></canvas>
+      <div class="panel">
+        <h2>Yapay zekayla kod yazanlar karesine gir</h2>
+        <label>Çerçevede görünecek ad (isteğe bağlı)<input type="text" id="who" maxlength="24" autocomplete="off"></label>
+        <fieldset><legend>Filtre</legend><div class="row" id="filters">
+          <label class="chip"><input type="radio" name="filter" value="none" checked><span>Doğal</span></label>
+          <label class="chip"><input type="radio" name="filter" value="blue"><span>Mavi ton</span></label>
+          <label class="chip"><input type="radio" name="filter" value="mono"><span>Siyah beyaz</span></label>
+        </div></fieldset>
+        <div class="row">
+          <button class="btn solid" id="shoot" type="button">Kamerayı aç</button>
+          <button class="btn" id="pick" type="button">Cihazdan seç</button>
+          <button class="btn solid" id="save" type="button" disabled>↓ İndir</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <p class="small" id="camMsg" role="status"></p>
+        <p class="small">Fotoğraf yalnızca bu cihazda işlenir, hiçbir yere gönderilmez.</p>
+      </div>
+    </div>
+    <video id="cam" playsinline muted aria-hidden="true"></video>
+  </div>
+</section>
+
 <nav aria-label="Slayt gezinme"><button id="prev" aria-label="Önceki slayt">←</button><button id="next" aria-label="Sonraki slayt">→</button></nav>
 </main>
 <div id="tip" role="status"></div>
@@ -311,6 +398,7 @@ addEventListener('hashchange', () => show(fromHash()));
 addEventListener('keydown', e => {
   if (!document.body.classList.contains('present') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === ' ' && e.target.tagName === 'BUTTON') return;
+  if (e.target.matches('input')) return;
   const go = { ArrowRight: at + 1, PageDown: at + 1, ' ': at + 1, ArrowLeft: at - 1, PageUp: at - 1, Home: 0, End: slides.length - 1 }[e.key];
   if (go !== undefined) { e.preventDefault(); show(go); }
 });
@@ -326,6 +414,189 @@ document.querySelectorAll('[data-tip]').forEach(el => {
   el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); tip.textContent = el.dataset.tip; place(r.left + r.width / 2, r.bottom - 12); });
   el.addEventListener('blur', hide);
 });
+
+/* Adım 1: seviye seçimi */
+const $ = id => document.getElementById(id);
+const steps = { one: false, two: false };
+const LEVELS = ['Kurum', 'Birim', 'Proje'];
+const QUESTIONS = [
+  ['Yapay zeka, geri alınamayan işlemlerden önce insan onayı alır.', 0, 'Bu kural bütün birim ve projelerde geçerli.'],
+  ['Destek talepleri düşük, normal ve acil olarak sınıflandırılır.', 1, 'Bu, tek bir birimin çalışma biçimi.'],
+  ['Yardımcı, her talebi en fazla üç cümleyle özetler.', 2, 'Bu kural yalnızca bir projedeki yardımcıyı ilgilendirir.'],
+];
+const HINTS = ['Herkes için mi geçerli? Bir daha düşün.', 'Bir birimin işleyişini mi anlatıyor? Bir daha düşün.', 'Tek bir projeye mi özel? Bir daha düşün.'];
+const solved = new Set();
+QUESTIONS.forEach(([text, answer, why], q) => {
+  const li = document.createElement('li'), t = document.createElement('span'), opts = document.createElement('div'), fb = document.createElement('p');
+  t.textContent = text; opts.className = 'opts'; fb.className = 'fb'; fb.setAttribute('role', 'status');
+  opts.setAttribute('role', 'group'); opts.setAttribute('aria-label', text);
+  LEVELS.forEach((name, n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn'; b.textContent = name; b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => {
+      [...opts.children].forEach(o => o.setAttribute('aria-pressed', o === b));
+      fb.textContent = n === answer ? '✓ Doğru. ' + why : '✕ ' + HINTS[n];
+      n === answer ? solved.add(q) : solved.delete(q);
+      steps.one = solved.size === QUESTIONS.length;
+      $('quizDone').textContent = steps.one ? '✓ Adım 1 tamam. Üç bilgi de doğru seviyede.' : `${solved.size} / ${QUESTIONS.length} doğru`;
+      draw();
+    };
+    opts.append(b);
+  });
+  li.append(t, opts, fb); $('quiz').append(li);
+});
+
+/* Adım 2: doğrulama; kurallar scripts/validate.py içindekilerin sadeleştirilmiş halidir */
+function check() {
+  const on = Object.fromEntries([...$('checks').querySelectorAll('input')].map(i => [i.value, i.checked]));
+  const errors = [];
+  if (!on.owner) errors.push('owner alanı zorunlu');
+  if (!on.public) errors.push("'internal' sınıfı bu depoda yasak");
+  if (on.approved && !on.reviewed) errors.push('onaylı kayıtta last_reviewed zorunlu');
+  if (on.approved && !on.parent) errors.push('onaylı kayıt, onaysız kayda dayanamaz');
+  steps.two = !errors.length && on.approved;
+  $('term').textContent = ['$ python scripts/validate.py', ...errors.map(e => '✕ HATA  ' + e), `Sonuç: ${errors.length} hata`, '',
+    steps.two ? "✓ Kapı açık: kayıt MCP'de sunulur.\n✓ Adım 2 tamam." : errors.length ? '✕ Kapı kapalı: önce hataları düzelt.' : "✕ Kapı kapalı: kayıt geçerli ama henüz onaylı değil."].join('\n');
+  draw();
+}
+
+/* Adım 3: çerçeveli fotoğraf */
+const canvas = $('frame'), ctx = canvas.getContext('2d'), video = $('cam');
+const BOX = { x: 90, y: 100, w: 960, h: 880 };
+const raw = document.createElement('canvas');
+raw.width = BOX.w; raw.height = BOX.h;
+const MONO = 'ui-monospace, Menlo, Consolas, monospace';
+let mode = 'idle', stream = null, request = 0, count = 0, timer = 0;
+const say = text => { $('camMsg').textContent = text; };
+
+function cover(src, w, h, mirror) {
+  const c = raw.getContext('2d'), k = Math.max(BOX.w / w, BOX.h / h);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, BOX.w, BOX.h);
+  if (mirror) c.setTransform(-1, 0, 0, 1, BOX.w, 0);
+  c.drawImage(src, (BOX.w - w * k) / 2, (BOX.h - h * k) / 2, w * k, h * k);
+}
+function tint(op, color) {
+  ctx.globalCompositeOperation = op; ctx.fillStyle = color;
+  ctx.fillRect(BOX.x, BOX.y, BOX.w, BOX.h);
+  ctx.globalCompositeOperation = 'source-over';
+}
+function draw() {
+  const { x, y, w, h } = BOX, W = canvas.width, H = canvas.height;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#0e3d7e'; ctx.fillRect(0, 0, W, H);
+  if (mode === 'idle') {
+    ctx.fillStyle = '#eef5fd'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#1757ac'; ctx.textAlign = 'center'; ctx.font = `600 200px ${MONO}`;
+    ctx.fillText('{ }', x + w / 2, y + h / 2 - 50);
+    ctx.font = '40px system-ui, sans-serif'; ctx.fillText('Fotoğrafın burada görünecek', x + w / 2, y + h / 2 + 130);
+  } else {
+    ctx.drawImage(raw, x, y);
+    const filter = document.querySelector('[name=filter]:checked').value;
+    if (filter !== 'none') tint('saturation', '#808080');
+    if (filter === 'blue') { tint('multiply', '#cce3fd'); tint('screen', '#0e3d7e'); }
+  }
+  // Köşe işaretleri
+  ctx.strokeStyle = mode === 'idle' ? '#1757ac' : '#fff'; ctx.lineWidth = 8;
+  [[x + 30, y + 30, 1, 1], [x + w - 30, y + 30, -1, 1], [x + 30, y + h - 30, 1, -1], [x + w - 30, y + h - 30, -1, -1]].forEach(([a, b, i, j]) => {
+    ctx.beginPath(); ctx.moveTo(a, b + 70 * j); ctx.lineTo(a, b); ctx.lineTo(a + 70 * i, b); ctx.stroke();
+  });
+  // Editör başlığı
+  ['#1757ac', '#338ced', '#84b9f3'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(50 + i * 42, 50, 14, 0, 7); ctx.fill(); });
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `600 34px ${MONO}`; ctx.fillText('ben.md', 200, 52);
+  ctx.fillStyle = '#cce3fd'; ctx.textAlign = 'right'; ctx.font = `30px ${MONO}`; ctx.fillText('ai-context-gov', W - 30, 52);
+  // Satır numaraları ve kod
+  const name = $('who').value.trim(), done = steps.one + steps.two;
+  const code = [['---'], ['owner: ', name || 'yapay zeka ile üreten'], ['konu: ', 'yapay zekayla kod yazmak'], ['adimlar: ', `${done}/2${done === 2 ? ' ✓' : ''}`], ['---']];
+  ctx.font = `28px ${MONO}`; ctx.fillStyle = '#84b9f3';
+  for (let i = 0; i < 15; i++) ctx.fillText(i + 1, 66, y + 40 + i * 57);
+  code.forEach(([key, value], i) => {
+    const line = 1040 + i * 60;
+    ctx.font = `28px ${MONO}`; ctx.textAlign = 'right'; ctx.fillStyle = '#84b9f3'; ctx.fillText(16 + i, 66, line);
+    ctx.font = `600 40px ${MONO}`; ctx.textAlign = 'left'; ctx.fillText(key, x, line);
+    if (value) { ctx.fillStyle = '#fff'; ctx.fillText(value, x + ctx.measureText(key).width, line); }
+  });
+}
+function setMode(next) {
+  mode = next;
+  $('shoot').textContent = { idle: 'Kamerayı aç', live: 'Fotoğraf çek', photo: 'Yeniden çek' }[mode];
+  $('shoot').classList.toggle('solid', mode !== 'photo');
+  $('shoot').disabled = false; $('save').disabled = mode !== 'photo';
+  draw();
+}
+function stopCamera() {
+  request++; clearInterval(timer); count = 0;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; video.srcObject = null;
+}
+function live() {
+  if (mode !== 'live' || !stream) return;
+  if (video.videoWidth) cover(video, video.videoWidth, video.videoHeight, true);
+  draw();
+  if (count) {
+    ctx.textAlign = 'center'; ctx.font = '700 340px system-ui, sans-serif'; ctx.lineWidth = 20;
+    ctx.strokeStyle = '#0e3d7e'; ctx.fillStyle = '#fff';
+    ctx.strokeText(count, BOX.x + BOX.w / 2, BOX.y + BOX.h / 2); ctx.fillText(count, BOX.x + BOX.w / 2, BOX.y + BOX.h / 2);
+  }
+  requestAnimationFrame(live);
+}
+async function openCamera() {
+  stopCamera();
+  const mine = request;
+  if (!navigator.mediaDevices?.getUserMedia) { setMode('idle'); return say('Bu tarayıcı burada kameraya izin vermiyor. "Cihazdan seç" ile devam edebilirsin.'); }
+  $('shoot').disabled = true; $('save').disabled = true; say('Tarayıcı kamera izni isteyecek.');
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } } });
+    if (mine !== request) return got.getTracks().forEach(t => t.stop());
+    stream = got; video.srcObject = got;
+    await video.play();
+    if (mine !== request) return;
+    setMode('live'); say('Hazır olunca "Fotoğraf çek"e bas. 3 saniye geri sayım başlar.'); live();
+  } catch (e) {
+    if (mine !== request) return;
+    stopCamera(); setMode('idle');
+    say({ NotAllowedError: 'Kamera izni verilmedi. İzni tarayıcı ayarlarından açabilir veya "Cihazdan seç"i kullanabilirsin.',
+          NotFoundError: 'Kamera bulunamadı. "Cihazdan seç" ile devam edebilirsin.' }[e.name] || 'Kamera açılamadı. Başka bir uygulama kullanıyor olabilir.');
+  }
+}
+function countdown() {
+  count = 3; $('shoot').disabled = true; say('Gülümse!');
+  timer = setInterval(() => {
+    if (--count) return;
+    cover(video, video.videoWidth, video.videoHeight, true);
+    stopCamera(); setMode('photo'); say('Fotoğrafın hazır. Filtreyi veya adı değiştirebilir, sonra indirebilirsin.');
+  }, 1000);
+}
+$('shoot').onclick = () => mode === 'live' ? countdown() : openCamera();
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => { stopCamera(); cover(img, img.naturalWidth, img.naturalHeight, false); URL.revokeObjectURL(url); setMode('photo'); say('Fotoğrafın hazır. İndirebilirsin.'); };
+  img.onerror = () => { URL.revokeObjectURL(url); say('Bu dosya açılamadı. Başka bir fotoğraf seç.'); };
+  img.src = url;
+};
+$('save').onclick = () => canvas.toBlob(blob => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'yapay-zekayla-kod-yaziyorum.jpg';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  say('İndirme başlatıldı.');
+}, 'image/jpeg', 0.92);
+$('who').oninput = draw;
+$('filters').onchange = draw;
+$('checks').onchange = check;
+// Slayttan çıkılınca kamera kapanır.
+new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) return;
+  const wasOpen = mode !== 'photo';
+  stopCamera();
+  if (wasOpen) { setMode('idle'); say(''); }
+}).observe($('step3'));
+addEventListener('pagehide', stopCamera);
+setMode('idle'); check();
+
 fit(); show(at);
 </script>
 </body>
