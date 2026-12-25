@@ -1,0 +1,15 @@
+# Merkezi bağlam dizini.
+# Yalnızca kimlik ve yol tutulur. Sahip, sürüm ve durum gibi bilgiler
+# kaydın kendi üst bilgisindedir; böylece aynı bilgi iki yerde durmaz.
+schema_version: "1.0"
+name: ai-context-gov
+max_classification: public
+review_interval_days: 180
+
+contexts:
+  - id: organization/ai-principles
+    path: contexts/organization/ai-principles.md
+  - id: domains/ornek-birim/working-context
+    path: contexts/domains/ornek-birim/working-context.md
+  - id: projects/ornek-proje/project-context
+    path: contexts/projects/ornek-proje/project-context.md

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Merkezi bağlam dizini",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "max_classification", "review_interval_days", "contexts"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "max_classification": { "enum": ["public", "internal", "confidential"] },
+    "review_interval_days": { "type": "integer", "minimum": 1 },
+    "contexts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id": { "type": "string" },
+          "path": {
+            "type": "string",
+            "pattern": "^contexts/(organization|domains/[a-z0-9]+(-[a-z0-9]+)*|projects/[a-z0-9]+(-[a-z0-9]+)*)/[a-z0-9]+(-[a-z0-9]+)*\\.md$"
+          }
+        }
+      }
+    }
+  }
+}

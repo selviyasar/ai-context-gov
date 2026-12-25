@@ -1,0 +1,24 @@
+name: Doğrulama
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r scripts/requirements.txt
+      - name: Kayıtları doğrula
+        run: python scripts/validate.py
+      - name: Betik testleri
+        run: python scripts/test_validate.py
